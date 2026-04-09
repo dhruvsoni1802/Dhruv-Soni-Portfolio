@@ -443,6 +443,7 @@ function Terminal({ onClose }) {
 function Navbar({ onTerminal }) {
   const [scrolled, setScrolled] = useState(false)
   const [active, setActive] = useState('')
+  const [menuOpen, setMenuOpen] = useState(false)
 
   useEffect(() => {
     const h = () => setScrolled(window.scrollY > 32)
@@ -450,7 +451,6 @@ function Navbar({ onTerminal }) {
     return () => window.removeEventListener('scroll', h)
   }, [])
 
-  // Scroll-spy: highlight the nav link for whichever section is in view
   useEffect(() => {
     const ids = ['work', 'projects', 'playground', 'skills', 'contact']
     const observers = ids.map(id => {
@@ -466,48 +466,78 @@ function Navbar({ onTerminal }) {
     return () => observers.forEach(o => o?.disconnect())
   }, [])
 
+  // Lock body scroll when mobile menu is open
+  useEffect(() => {
+    document.body.style.overflow = menuOpen ? 'hidden' : ''
+    return () => { document.body.style.overflow = '' }
+  }, [menuOpen])
+
+  const NAV_LINKS = ['work', 'projects', 'playground', 'skills', 'contact']
+
   return (
-    <nav className={`fixed top-0 inset-x-0 z-40 transition-all duration-300 ${scrolled ? 'bg-[#0c0c0c]/92 backdrop-blur-md border-b border-white/[0.05]' : ''}`}>
-      <div className="max-w-5xl mx-auto px-6 py-4 flex items-center justify-between">
+    <>
+      <nav className={`fixed top-0 inset-x-0 z-40 transition-all duration-300 ${scrolled || menuOpen ? 'bg-[#0c0c0c]/95 backdrop-blur-md border-b border-white/[0.05]' : ''}`}>
+        <div className="max-w-5xl mx-auto px-6 py-4 flex items-center justify-between">
 
-        {/* Name */}
-        <a href="#" className="flex items-baseline gap-2 group">
-          <span className="font-sans font-bold text-white text-base tracking-tight group-hover:text-accent transition-colors duration-200">
-            Dhruv Bhaskar Soni
-          </span>
-        </a>
-
-        {/* Links */}
-        <div className="flex items-center gap-6">
-          {['work', 'projects', 'playground', 'skills', 'contact'].map(l => (
-            <a
-              key={l}
-              href={`#${l}`}
-              className={`relative font-mono text-xs pb-0.5 transition-colors duration-200 ${active === l ? 'text-accent' : 'text-white/30 hover:text-white/70'}`}
-            >
-              {l}
-              <span className={`absolute bottom-0 left-0 h-px bg-accent rounded-full transition-all duration-300 ${active === l ? 'w-full' : 'w-0'}`} />
-            </a>
-          ))}
-          <a
-            href="/resume.pdf"
-            target="_blank"
-            rel="noreferrer"
-            className="font-mono text-xs text-white/30 hover:text-white/70 transition-colors"
-          >
-            resume ↗
+          {/* Name */}
+          <a href="#" className="font-sans font-bold text-white text-base tracking-tight hover:text-accent transition-colors duration-200">
+            Dhruv's Portfolio
           </a>
-          <button
-            onClick={onTerminal}
-            title="Open terminal (press ` to toggle)"
-            className="font-mono text-xs text-accent border border-accent/30 hover:bg-accent hover:text-black transition-colors rounded px-2.5 py-1.5"
-          >
-            ~/
-          </button>
-        </div>
 
-      </div>
-    </nav>
+          {/* Desktop links */}
+          <div className="hidden sm:flex items-center gap-6">
+            {NAV_LINKS.map(l => (
+              <a key={l} href={`#${l}`}
+                className={`relative font-mono text-xs pb-0.5 transition-colors duration-200 ${active === l ? 'text-accent' : 'text-white/30 hover:text-white/70'}`}>
+                {l}
+                <span className={`absolute bottom-0 left-0 h-px bg-accent rounded-full transition-all duration-300 ${active === l ? 'w-full' : 'w-0'}`} />
+              </a>
+            ))}
+            <a href="/resume.pdf" target="_blank" rel="noreferrer"
+              className="font-mono text-xs text-white/30 hover:text-white/70 transition-colors">
+              resume ↗
+            </a>
+            <button onClick={onTerminal} title="Open terminal (press ` to toggle)"
+              className="font-mono text-xs text-accent border border-accent/30 hover:bg-accent hover:text-black transition-colors rounded px-2.5 py-1.5">
+              ~/
+            </button>
+          </div>
+
+          {/* Mobile: terminal + hamburger */}
+          <div className="flex sm:hidden items-center gap-3">
+            <button onClick={onTerminal}
+              className="font-mono text-xs text-accent border border-accent/30 rounded px-2.5 py-1.5">
+              ~/
+            </button>
+            <button onClick={() => setMenuOpen(p => !p)}
+              className="font-mono text-sm text-white/50 hover:text-white transition-colors w-8 h-8 flex items-center justify-center">
+              {menuOpen ? '✕' : '☰'}
+            </button>
+          </div>
+
+        </div>
+      </nav>
+
+      {/* Mobile menu overlay */}
+      {menuOpen && (
+        <div className="fixed inset-0 z-30 bg-[#0c0c0c] flex flex-col px-6 pt-24 pb-10 sm:hidden">
+          <div className="flex flex-col gap-1">
+            {NAV_LINKS.map(l => (
+              <a key={l} href={`#${l}`}
+                onClick={() => setMenuOpen(false)}
+                className={`font-mono text-2xl py-3 border-b border-white/[0.05] transition-colors ${active === l ? 'text-accent' : 'text-white/40 hover:text-white'}`}>
+                {l}
+              </a>
+            ))}
+            <a href="/resume.pdf" target="_blank" rel="noreferrer"
+              onClick={() => setMenuOpen(false)}
+              className="font-mono text-2xl py-3 text-white/40 hover:text-white transition-colors">
+              resume ↗
+            </a>
+          </div>
+        </div>
+      )}
+    </>
   )
 }
 
@@ -529,13 +559,13 @@ function Hero({ onTerminal }) {
           <span className="font-mono text-xs text-white/30 tracking-widest uppercase">Available for full-time roles</span>
         </div>
 
-        <h1 className="font-sans font-bold leading-[1.08] tracking-tight text-[clamp(2rem,4vw,3.75rem)]">
+        <h1 className="font-sans font-bold leading-[1.12] tracking-tight text-[clamp(1.75rem,4vw,3.75rem)]">
           <ScrambleText text="Engineer" delay={50} /><br />
           <ScrambleText text="interested in" delay={160} className="text-white/25" /><br />
           <ScrambleText text="backend and" delay={270} /><br />
-          <span className="text-accent">
+          <span className="text-accent inline-flex flex-wrap items-baseline gap-x-[0.25em]">
             <ScrambleText text="distributed systems" delay={400} />
-            {tick ? '_' : '\u00A0'}
+            <span className="animate-blink">{tick ? '_' : '\u00A0'}</span>
           </span>
         </h1>
 
@@ -813,8 +843,8 @@ function Playground() {
 
         <div className="flex flex-col lg:flex-row gap-8 items-start">
           {/* SVG cluster */}
-          <div className="flex-shrink-0 mx-auto lg:mx-0">
-            <svg viewBox="0 0 290 270" width="260" height="243" className="overflow-visible">
+          <div className="flex-shrink-0 mx-auto lg:mx-0 w-full lg:w-auto max-w-[260px]">
+            <svg viewBox="0 0 290 270" width="100%" className="overflow-visible">
               {/* Connection lines */}
               {nodePos.map((a, i) =>
                 nodePos.map((b, j) => j <= i ? null : (
