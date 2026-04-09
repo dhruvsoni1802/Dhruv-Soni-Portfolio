@@ -427,6 +427,7 @@ function Terminal({ onClose }) {
               onChange={e => setInput(e.target.value)}
               onKeyDown={handleKey}
               className="flex-1 bg-transparent outline-none text-white/70 caret-accent"
+              style={{ fontSize: '16px' }}
               autoComplete="off"
               spellCheck={false}
             />
